@@ -39,6 +39,7 @@ const mg=cat=>(cat&&MC[cat]!=null)?MC[cat]:margin;
 const full=(b,cat)=>{const m=mg(cat);return m===0?r2(b):Math.ceil(b*(1+m/100))-0.1};
 const price=(b,cat)=>disc?(mg(cat)===0?r2(b*(1-disc/100)):Math.max(0.9,Math.ceil(full(b,cat)*(1-disc/100))-0.1)):full(b,cat);
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const nh=s=>{let h=0;for(const ch of norm(s||""))h=(h*31+ch.charCodeAt(0))>>>0;return h.toString(36).slice(-4)};
 P.forEach(p=>p.s=norm(p.name+" "+p.colors.map(c=>c.c).join(" ")));
 const fmtWA=w=>{w=w.replace(/^55(?=\d{10,11}$)/,"");return w.length>=10?`(${w.slice(0,2)}) ${w.slice(2,w.length-4)}-${w.slice(-4)}`:w};
 const vl=s=>{s=String(s||"");return s==="?"?"Aro: não tenho certeza":(/^\d+$/.test(s)?"Aro "+s.replace(/^0/,""):s)};
@@ -69,7 +70,7 @@ function renderCart(){
   let tot=0;const lines=[],its=[],reg=[];
   el.innerHTML=ids.map(key=>{const [pid,ci,sz]=key.split("|"),p=P[pid],c=p.colors[ci],n=cart[key],un=price(c.price,mk(p)),t=un*n;tot+=t;
     const det=[c.c?"Cor "+c.c:"",sz?vl(sz):""].filter(Boolean).join(" · ");
-    lines.push(`${n}x ${p.name}${det?" · "+det:""} (REF ${p.ref}) ${brl(t)}`);its.push([p.ref,c.c,sz||"",n,Math.round(un*100)]);reg.push([p.ref,p.name,c.c,sz==="?"?"?":(sz||""),n,un,c.price]);
+    lines.push(`${n}x ${p.name}${det?" · "+det:""} (REF ${p.ref}) ${brl(t)}`);its.push([p.ref,c.c,sz||"",n,Math.round(un*100),nh(p.name)]);reg.push([p.ref,p.name,c.c,sz==="?"?"?":(sz||""),n,un,c.price]);
     return `<div class="row"><img class="th" data-k="${c.k}" alt=""><span class="n">${esc(p.name)}<small>${esc(det)}${det?" · ":""}${brl(un)} cada</small></span><span class="t">${brl(t)}</span><div class="qty"><button data-dec="${key}" aria-label="Diminuir">−</button>${n}<button data-inc="${key}" aria-label="Aumentar">+</button></div></div>`}).join("");
   el.querySelectorAll("img[data-k]").forEach(im=>{fill(im);im.classList.add("ok")});
   const purl=location.href.split("?")[0].split("#")[0]+"?pedido="+enc(Object.assign(cfg.s?{s:cfg.s}:{l:cfg.l},{i:its}));
@@ -148,7 +149,7 @@ addEventListener("hashchange",()=>{if(location.hash==="#painel"&&!painel)initPan
 let PEDS=null,PEDERR="";
 const KAU_WA=window.KAU_WA||"";
 const fmtD=iso=>{const d=new Date(iso);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})};
-function thumbFor(ref,cor){const p=P.find(x=>x.ref===ref);if(!p)return null;const c=p.colors.find(c=>c.c===cor)||p.colors[0];loadChunk(c.ch);return c.k}
+function thumbFor(ref,cor,nome){const p=(nome&&P.find(x=>x.ref===ref&&norm(x.name)===norm(nome)))||P.find(x=>x.ref===ref);if(!p)return null;const c=p.colors.find(c=>c.c===cor)||p.colors[0];loadChunk(c.ch);return c.k}
 function post(o){return fetch(API,{method:"POST",body:JSON.stringify(Object.assign({l:cfg.l,k:KEY},o))}).then(r=>r.json()).catch(()=>({ok:false}))}
 function loadPeds(){
   PEDERR="";renderPeds(true);
@@ -163,8 +164,8 @@ function openKau(txt){try{navigator.clipboard.writeText(txt).catch(()=>{})}catch
   else{const a=document.createElement("a");a.href=`https://web.whatsapp.com/send?phone=${KAU_WA}&text=${t}`;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}}
 function kauItems(){const out=[];(PEDS||[]).forEach(o=>{if(o.status==="Cancelado")return;o.itens.forEach(it=>{if(it.destino==="Encomendar")out.push(Object.assign({pid:o.id},it))})});return out}
 function kauMsg(list){
-  const g={};list.forEach(it=>{const k=it.ref+"|"+it.cor;(g[k]=g[k]||{ref:it.ref,nome:it.nome,cor:it.cor,aros:{},qtd:0,val:0}).qtd+=it.qtd;g[k].val+=it.qtd*it.atacado;if(it.aro){const a=it.aro==="?"?"a confirmar":String(it.aro).replace(/^0/,"");g[k].aros[a]=(g[k].aros[a]||0)+it.qtd}});
-  let tot=0;const lines=Object.values(g).map(x=>{tot+=x.val;const aj=/alta joalheria/i.test(x.nome)?" ALTA JOALHERIA":"";
+  const g={};list.forEach(it=>{const k=it.ref+"|"+it.nome+"|"+it.cor;(g[k]=g[k]||{ref:it.ref,nome:it.nome,cor:it.cor,aros:{},qtd:0,val:0}).qtd+=it.qtd;g[k].val+=it.qtd*it.atacado;if(it.aro){const a=it.aro==="?"?"a confirmar":String(it.aro).replace(/^0/,"");g[k].aros[a]=(g[k].aros[a]||0)+it.qtd}});
+  let tot=0;const lines=Object.values(g).map(x=>{tot+=x.val;const aj=(/moissanite/i.test(x.nome)?" MOISSANITE":"")+(/alta joalheria/i.test(x.nome)?" ALTA JOALHERIA":"");
     const ar=Object.keys(x.aros).length?" "+Object.entries(x.aros).sort((a,b)=>(+a[0]||99)-(+b[0]||99)).map(([a,q])=>q+":"+a).join("/ "):"";
     return `${x.ref}${aj}${x.cor?" "+x.cor:""}${ar} (${x.qtd} pç) ${brl(x.val)}\n${x.nome}`});
   const ids=[...new Set(list.map(i=>i.pid))];
@@ -238,7 +239,7 @@ function renderPeds(loading){
   const ST=["Novo","Confirmado","Pago","Entregue","Cancelado"];
   box.innerHTML=PEDS.map(o=>`<article class="pcard${o.status==="Cancelado"?" canc":""}"><header><div><strong>Pedido nº ${esc(o.id)}</strong><small>${fmtD(o.data)} · ${brl(o.total)}</small></div>
     <select class="pst" data-pid="${esc(o.id)}" aria-label="Status do pedido">${ST.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></header>
-    ${o.itens.map(it=>{const k=thumbFor(it.ref,it.cor);const sent=it.destino==="Enviado à Kau";
+    ${o.itens.map(it=>{const k=thumbFor(it.ref,it.cor,it.nome);const sent=it.destino==="Enviado à Kau";
       return `<div class="pit">${k?`<img class="th ok" data-k="${k}" alt="">`:'<div class="th"></div>'}<div class="pin"><span>${it.qtd}x ${esc(it.nome)}</span><small>${esc([it.cor?"Cor "+it.cor:"",it.aro?vl(it.aro):""].filter(Boolean).join(" · "))}</small>
       ${sent?`<em class="sentk">Enviado à Kau ✓</em>`:`<div class="seg2"><button data-ln="${it.linha}" data-dest="Tenho" aria-pressed="${it.destino==="Tenho"}">Tenho</button><button data-ln="${it.linha}" data-dest="Encomendar" aria-pressed="${it.destino==="Encomendar"}">Encomendar</button></div>`}</div></div>`}).join("")}</article>`).join("");
   box.querySelectorAll("img[data-k]").forEach(fill);
@@ -267,8 +268,8 @@ document.addEventListener("change",e=>{if(e.target.classList.contains("pst")){co
 function renderOrder(){
   document.getElementById("open").hidden=true;
   const its=Array.isArray(PED.i)?PED.i:[];let tot=0;
-  const rows=its.map(([ref,cn,sz,n,cents])=>{
-    const p=P.find(x=>x.ref===ref&&x.colors.some(c=>c.c===cn))||P.find(x=>x.ref===ref);
+  const rows=its.map(([ref,cn,sz,n,cents,h])=>{
+    const p=(h&&P.find(x=>x.ref===ref&&nh(x.name)===h))||P.find(x=>x.ref===ref&&x.colors.some(c=>c.c===cn))||P.find(x=>x.ref===ref);
     const c=p?(p.colors.find(c=>c.c===cn)||p.colors[0]):null;
     const un=(+cents||0)/100,t=un*(+n||0);tot+=t;
     const det=[cn?"Cor "+cn:"",sz?vl(sz):""].filter(Boolean).join(" · ");
