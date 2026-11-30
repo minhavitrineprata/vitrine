@@ -51,7 +51,7 @@ for f in pages:
     t = open(f, encoding='utf-8', errors='ignore').read()
     NM = {m.group(1): m.group(2) for m in re.finditer(r'data-store="product-item-name-(\d+)">\s*([^<]+)', t)}
     for b in re.split(r'(?=<div class="js-item-product)', t)[1:]:
-        b = b[:200000]
+        pass
         pid = re.search(r'data-product-id="(\d+)"', b)
         v = re.search(r'data-variants="([^"]*)"', b)
         if not pid or not v:
