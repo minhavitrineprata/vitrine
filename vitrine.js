@@ -40,7 +40,7 @@ const full=(b,cat)=>{const m=mg(cat);return m===0?r2(b):Math.ceil(b*(1+m/100))-0
 const price=(b,cat)=>disc?(mg(cat)===0?r2(b*(1-disc/100)):Math.max(0.9,Math.ceil(full(b,cat)*(1-disc/100))-0.1)):full(b,cat);
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const nh=s=>{let h=0;for(const ch of norm(s||""))h=(h*31+ch.charCodeAt(0))>>>0;return h.toString(36).slice(-4)};
-P.forEach(p=>p.s=norm(p.name+" "+p.colors.map(c=>c.c).join(" ")));
+P.forEach(p=>p.s=norm(p.name+" "+p.colors.map(c=>c.c).join(" ")+" "+p.ref+" "+p.ref.replace(/\s+/g,"")));
 const fmtWA=w=>{w=w.replace(/^55(?=\d{10,11}$)/,"");return w.length>=10?`(${w.slice(0,2)}) ${w.slice(2,w.length-4)}-${w.slice(-4)}`:w};
 const vl=s=>{s=String(s||"");return s==="?"?"Aro: não tenho certeza":(/^\d+$/.test(s)?"Aro "+s.replace(/^0/,""):s)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
